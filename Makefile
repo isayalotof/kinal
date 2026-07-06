@@ -10,8 +10,7 @@ install: ## Install Python dependencies
 	pip install -r requirements.txt
 
 dev: ## Install development dependencies
-	pip install -r requirements.txt
-	pip install pytest-cov black ruff mypy
+	pip install -r requirements-dev.txt
 
 setup: ## Create .env file from example
 	cp .env.example .env
@@ -24,6 +23,12 @@ up: ## Start all services
 	docker-compose up -d
 	@echo "Services started. API available at http://localhost:8000"
 	@echo "API docs: http://localhost:8000/api/docs"
+
+up-prod: ## Start all services with the production compose file
+	docker compose -f docker-compose.prod.yml up -d --build
+
+down-prod: ## Stop production services
+	docker compose -f docker-compose.prod.yml down
 
 down: ## Stop all services
 	docker-compose down
@@ -63,11 +68,13 @@ test: ## Run tests
 test-cov: ## Run tests with coverage
 	pytest tests/ -v --cov=app --cov-report=html --cov-report=term
 
-format: ## Format code with black
+format: ## Format code with black and ruff
+	ruff check --fix app/ tests/
 	black app/ tests/
 
-lint: ## Lint code with ruff
+lint: ## Lint code with ruff and black (as in CI)
 	ruff check app/ tests/
+	black --check app/ tests/
 
 type-check: ## Type check with mypy
 	mypy app/

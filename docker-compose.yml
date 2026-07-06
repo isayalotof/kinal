@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # ClickHouse Database
   clickhouse:
@@ -35,7 +33,7 @@ services:
       timeout: 3s
       retries: 5
 
-  # FastAPI Application
+  # FastAPI Application (development: hot reload, source mounted)
   api:
     build:
       context: .

@@ -69,3 +69,7 @@ Thumbs.db
 *.tmp
 *.temp
 .cache/
+
+# Lint caches
+.ruff_cache/
+.mypy_cache/
