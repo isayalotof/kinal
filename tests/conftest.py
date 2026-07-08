@@ -2,14 +2,30 @@
 Shared test fixtures
 """
 
-from unittest.mock import AsyncMock, MagicMock
+import os
 
-import pytest
-from fastapi.testclient import TestClient
+# Isolate tests from any local .env: real env vars take precedence over
+# the dotenv file, so pin the settings the test suite depends on before
+# the application (and its global Settings instance) is imported.
+os.environ.update(
+    {
+        "APP_ENV": "development",
+        "DEBUG": "false",
+        "LOG_LEVEL": "INFO",
+        "LOG_FORMAT": "text",
+        "API_KEY": "",
+        "CORS_ORIGINS": "",
+    }
+)
 
-from app.core import clickhouse as clickhouse_module
-from app.core import redis as redis_module
-from app.main import app
+from unittest.mock import AsyncMock, MagicMock  # noqa: E402
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.core import clickhouse as clickhouse_module  # noqa: E402
+from app.core import redis as redis_module  # noqa: E402
+from app.main import app  # noqa: E402
 
 
 @pytest.fixture

@@ -239,7 +239,7 @@ Key environment variables (see `.env.example`):
 
 - `CLICKHOUSE_HOST` / `CLICKHOUSE_PORT`: ClickHouse server (HTTP interface, default port 8123)
 - `REDIS_HOST` / `REDIS_PASSWORD`: Redis server
-- `API_KEY`: when set, all `/api` endpoints require the `X-API-Key` header (set it in production!)
+- `API_KEY`: when set, all `/api` endpoints require the `X-API-Key` header (set it in production!); empty means auth disabled
 - `CORS_ORIGINS`: comma-separated allowed origins; empty disables CORS
 - `LOG_LEVEL` / `LOG_FORMAT`: logging level and format (`text` or `json`)
 - `WORKER_BATCH_SIZE` / `WORKER_FLUSH_INTERVAL`: worker batching
@@ -338,8 +338,11 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 The production compose file runs uvicorn with multiple workers and no
 reload, does not expose ClickHouse/Redis on the host, requires passwords
-for both, enables JSON logging, and sets restart policies and memory limits.
-In production mode the OpenAPI docs (`/api/docs`) are disabled.
+for both, enables JSON logging, trusts reverse-proxy forwarding headers,
+aggregates Prometheus metrics across worker processes
+(`PROMETHEUS_MULTIPROC_DIR`), and sets restart policies, healthchecks and
+memory limits for every service. In production mode the OpenAPI docs
+(`/api/docs`) are disabled.
 
 ### Remaining considerations for your environment
 

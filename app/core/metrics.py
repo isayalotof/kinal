@@ -1,16 +1,23 @@
 """
-Prometheus metrics for the API and worker
+Prometheus metrics for the API and worker.
+
+When the API runs with multiple uvicorn workers, set PROMETHEUS_MULTIPROC_DIR
+to a writable directory (done in docker-compose.prod.yml) so /metrics
+aggregates counters across all worker processes.
 """
 
+import os
 import time
 
 from fastapi import FastAPI, Request, Response
 from prometheus_client import (
     CONTENT_TYPE_LATEST,
+    CollectorRegistry,
     Counter,
     Gauge,
     Histogram,
     generate_latest,
+    multiprocess,
 )
 
 # API metrics
@@ -77,4 +84,10 @@ def setup_metrics(app: FastAPI) -> None:
 
     @app.get("/metrics", include_in_schema=False)
     async def metrics() -> Response:
-        return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+        if "PROMETHEUS_MULTIPROC_DIR" in os.environ:
+            registry = CollectorRegistry()
+            multiprocess.MultiProcessCollector(registry)
+            payload = generate_latest(registry)
+        else:
+            payload = generate_latest()
+        return Response(payload, media_type=CONTENT_TYPE_LATEST)

@@ -2,6 +2,8 @@
 Application configuration management
 """
 
+from urllib.parse import quote
+
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -64,6 +66,14 @@ class Settings(BaseSettings):
     connection_timeout: int = 30
     request_timeout: int = 60
 
+    @field_validator("api_key", "redis_password", mode="before")
+    @classmethod
+    def empty_string_is_none(cls, v: str | None) -> str | None:
+        """Treat empty env values (e.g. API_KEY= in .env) as unset"""
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
     @field_validator("log_level")
     @classmethod
     def validate_log_level(cls, v: str) -> str:
@@ -80,8 +90,8 @@ class Settings(BaseSettings):
 
     @property
     def redis_url(self) -> str:
-        """Build Redis connection URL"""
-        auth = f":{self.redis_password}@" if self.redis_password else ""
+        """Build Redis connection URL (password URL-escaped)"""
+        auth = f":{quote(self.redis_password, safe='')}@" if self.redis_password else ""
         return f"redis://{auth}{self.redis_host}:{self.redis_port}/{self.redis_db}"
 
     @property
