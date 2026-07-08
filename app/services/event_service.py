@@ -1,12 +1,14 @@
 """
 Event processing service
 """
-from typing import List, Dict, Any
-import time
-import logging
 
-from app.models.events import GenericCameraEvent, EventResponse
+import logging
+import time
+from typing import Any
+
+from app.core.metrics import EVENTS_PUBLISHED_TOTAL
 from app.core.redis import redis_client
+from app.models.events import EventResponse, GenericCameraEvent
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +32,7 @@ class EventService:
             # Publish event to Redis Stream
             event_dict = event.model_dump(by_alias=True)
             await redis_client.publish_event(event_dict)
+            EVENTS_PUBLISHED_TOTAL.inc()
 
             processing_time = (time.time() - start_time) * 1000
 
@@ -37,7 +40,7 @@ class EventService:
                 success=True,
                 message="Event queued for processing",
                 event_count=1,
-                processing_time_ms=processing_time
+                processing_time_ms=processing_time,
             )
 
         except Exception as e:
@@ -48,10 +51,10 @@ class EventService:
                 success=False,
                 message=f"Failed to process event: {str(e)}",
                 event_count=0,
-                processing_time_ms=processing_time
+                processing_time_ms=processing_time,
             )
 
-    async def process_events_batch(self, events: List[GenericCameraEvent]) -> EventResponse:
+    async def process_events_batch(self, events: list[GenericCameraEvent]) -> EventResponse:
         """
         Process multiple camera events in batch
 
@@ -69,6 +72,7 @@ class EventService:
 
             # Publish events to Redis Stream in batch
             count = await redis_client.publish_events_batch(events_dicts)
+            EVENTS_PUBLISHED_TOTAL.inc(count)
 
             processing_time = (time.time() - start_time) * 1000
 
@@ -76,7 +80,7 @@ class EventService:
                 success=True,
                 message=f"Batch of {count} events queued for processing",
                 event_count=count,
-                processing_time_ms=processing_time
+                processing_time_ms=processing_time,
             )
 
         except Exception as e:
@@ -87,10 +91,10 @@ class EventService:
                 success=False,
                 message=f"Failed to process batch: {str(e)}",
                 event_count=0,
-                processing_time_ms=processing_time
+                processing_time_ms=processing_time,
             )
 
-    async def get_queue_stats(self) -> Dict[str, Any]:
+    async def get_queue_stats(self) -> dict[str, Any]:
         """
         Get statistics about the event queue
 
@@ -102,10 +106,10 @@ class EventService:
             pending_count = await redis_client.get_pending_count()
 
             return {
-                'stream_length': stream_info.get('length', 0),
-                'pending_messages': pending_count,
-                'last_generated_id': stream_info.get('last-generated-id', 'N/A'),
-                'groups': stream_info.get('groups', 0)
+                "stream_length": stream_info.get("length", 0),
+                "pending_messages": pending_count,
+                "last_generated_id": stream_info.get("last-generated-id", "N/A"),
+                "groups": stream_info.get("groups", 0),
             }
 
         except Exception as e:
